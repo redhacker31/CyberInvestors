@@ -1,0 +1,17 @@
+**
+!apps/
+!apps/**
+!deploy/
+!deploy/**
+!nifds/
+!nifds/**
+!migrations/
+!migrations/**
+!tests/
+!tests/fixtures/
+!tests/fixtures/**
+!pyproject.toml
+!uv.lock
+**/__pycache__/
+**/*.pyc
+.env*

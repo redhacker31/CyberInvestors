@@ -1,0 +1,80 @@
+name: cyberinvestors
+x-service: &service
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:rw,nosuid,nodev,size=128m"]
+  build:
+    context: .
+    args:
+      PYTHON_IMAGE: ${PYTHON_IMAGE:?Run deploy.bootstrap --pin}
+      UV_IMAGE: ${UV_IMAGE:?Run deploy.bootstrap --pin}
+services:
+  database:
+    image: ${POSTGRES_IMAGE:?Run deploy.bootstrap --pin}
+    init: true
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      POSTGRES_USER: cyber
+      POSTGRES_DB: cyberinvestors
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run deploy/bootstrap.py}
+    volumes:
+      - cyber_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "cyber", "-d", "cyberinvestors"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  setup:
+    <<: *service
+    environment:
+      CI_DATABASE_USER: cyber
+      CI_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Run deploy/bootstrap.py}
+      WORKER_PASSWORD: ${WORKER_PASSWORD:?Run deploy/bootstrap.py}
+      API_PASSWORD: ${API_PASSWORD:?Run deploy/bootstrap.py}
+    depends_on:
+      database:
+        condition: service_healthy
+    command: ["sh", "-ec", "python -m nifds.manage migrate && python -m nifds.manage seed && python -m deploy.provision"]
+  worker:
+    <<: *service
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+    environment:
+      CI_DATABASE_USER: nifds_worker
+      CI_DATABASE_PASSWORD: ${WORKER_PASSWORD:?Run deploy/bootstrap.py}
+    command: ["python", "-m", "nifds.worker"]
+    restart: on-failure
+    healthcheck:
+      test: ["CMD","python","-m","deploy.worker_check"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+  token:
+    <<: *service
+    profiles: ["tools"]
+    environment:
+      CI_DATABASE_USER: cyber
+      CI_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Run deploy.bootstrap}
+    command: ["python","-m","nifds.manage","token","--role","owner","--launcher"]
+  api:
+    <<: *service
+    restart: unless-stopped
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+    environment:
+      CI_DATABASE_USER: nifds_api
+      CI_DATABASE_PASSWORD: ${API_PASSWORD:?Run deploy/bootstrap.py}
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz',timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+volumes:
+  cyber_pg:

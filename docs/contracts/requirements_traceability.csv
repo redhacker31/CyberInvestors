@@ -1,0 +1,61 @@
+requirement_id,objective_id,requirement_name,priority,design_component,data_entities,api_contract,ui_screen,test_ids,release,status
+FR-001,OBJ-01,Instrument identity and historical universe,P0,Instrument service,instruments; instrument_aliases; datasets,GET /v2/instruments,S01,TC-F01,R2,Specified; not implemented
+FR-002,OBJ-05,"Market ingestion, gaps and recovery",P0,Market ingestion worker,sources; ingestion_batches; market_bars; quote_snapshots,GET /v2/system/status,S14,TC-F02,R2,Specified; not implemented
+FR-003,OBJ-04,Immutable raw provenance and checksums,P0,Evidence store and dataset registry,sources; ingestion_batches; datasets,GET /v2/research/runs/{run_id},Research run,TC-F03,R2,Specified; not implemented
+FR-004,OBJ-02,Versioned news and availability timestamps,P0,News ingestion worker,news_items; news_versions; sources,GET /v2/events/{event_id},S06,TC-F04,R2,Specified; not implemented
+FR-005,OBJ-02,Evidence-supported event extraction,P0,Event analysis service,news_versions; event_clusters; event_links,GET /v2/events/{event_id},S06,TC-F05,R2,Specified; not implemented
+FR-006,OBJ-02,Duplicate and correction links,P0,Event analysis service,news_versions; event_clusters; event_links,GET /v2/events,S06,TC-F06,R2,Specified; not implemented
+FR-007,OBJ-04,Causal features and snapshot lineage,P0,Feature service,feature_snapshots; datasets,GET /v2/forecasts/{forecast_id},Forecast evidence,TC-F07,R2,Specified; not implemented
+FR-008,OBJ-01,Target definitions and session handling,P0,Target builder and session service,model_versions; feature_snapshots; forecasts,GET /v2/forecasts/{forecast_id},Forecast detail,TC-F08,R2,Specified; not implemented
+FR-009,OBJ-01,Market model and manifested artifacts,P0,Forecast service and model registry,model_versions; datasets; model_evaluations,GET /v2/models,Model evaluation,TC-F09,R2,Specified; not implemented
+FR-010,OBJ-01;OBJ-02,Event-conditioned model and fallback,P0,Forecast service and event analysis service,model_versions; feature_snapshots; forecasts,GET /v2/forecasts/latest,Forecast detail,TC-F10,R2,Specified; not implemented
+FR-011,OBJ-01,Calibrated probabilities and quantiles,P0,Calibration and evaluation service,model_evaluations; forecasts; model_versions,GET /v2/forecasts/{forecast_id},Forecast detail; Model evaluation,TC-F11,R2,Specified; not implemented
+FR-012,OBJ-03,Forecast lifecycle and immutable evidence,P0,Forecast service,forecasts; forecast_evidence; feature_snapshots,GET /v2/forecasts/latest; GET /v2/forecasts/{forecast_id},Forecast detail,TC-F12,R2,Specified; not implemented
+FR-013,OBJ-03,Cost-aware long/cash decisions and abstention,P0,Decision service,decisions; forecasts; paper_accounts,GET /v2/forecasts/{forecast_id}; GET /v2/paper/account,Forecast detail; Paper account,TC-F13,R2,Specified; not implemented
+FR-014,OBJ-03,Virtual-account risk limits,P0,Risk policy,paper_accounts; decisions; paper_orders,GET /v2/paper/account; POST /v2/paper/control,S11,TC-F14,R2,Specified; not implemented
+FR-015,OBJ-03,Paper fills and ledger reconciliation,P0,Paper engine,paper_orders; paper_fills; paper_ledger; paper_accounts,GET /v2/paper/orders; GET /v2/paper/account,S11,TC-F15,R2,Specified; not implemented
+FR-016,OBJ-05,Kill persistence; RUNNING-to-PAUSED recovery; owner-only RESUME after readiness,P0,Paper control service,paper_accounts; paper_orders; audit_events,POST /v2/paper/control,Paper account; System status,TC-F16,R2,Specified; not implemented
+FR-017,OBJ-04,Reproducible research jobs,P0,Research worker,research_runs; datasets; model_evaluations,POST /v2/research/runs; GET /v2/research/runs/{run_id}; POST /v2/research/runs/{run_id}/cancel,Research run,TC-F17,R2,Specified; not implemented
+FR-018,OBJ-04,"Chronological split, purge and frozen test",P0,Evaluation service,datasets; research_runs; model_evaluations,POST /v2/research/runs,Research configuration,TC-F18,R2,Specified; not implemented
+FR-019,OBJ-04,"Evaluations, ablations and stress",P0,Evaluation service,research_runs; model_evaluations,GET /v2/research/runs/{run_id},S09,TC-F19,R2,Specified; not implemented
+FR-020,OBJ-05,Champion promotion and rollback,P0,Model registry,model_versions; model_evaluations; audit_events,GET /v2/models; POST /v2/models/{model_id}/promote,Model registry,TC-F20,R2,Specified; not implemented
+FR-021,OBJ-03;OBJ-06,Accessible forecast and evidence dashboard,P0,Web UI,forecasts; forecast_evidence; decisions,GET /v2/forecasts/latest; GET /v2/events/{event_id},All primary screens,TC-F21,R2,Specified; not implemented
+FR-022,OBJ-03,Watchlist management,P0,Watchlist service,watchlists; watchlist_items; instruments,GET /v2/watchlists/default; PUT /v2/watchlists/default,S01,TC-F22,R2,Specified; not implemented
+FR-023,OBJ-05,"API contracts, errors and idempotency",P0,API boundary,idempotency_records; audit_events,All /v2 routes,Error and retry states,TC-F23,R2,Specified; not implemented
+FR-024,OBJ-05,"Roles, authentication and audit",P0,Access service,principals; api_tokens; audit_events,GET /v2/audit/events; all protected routes,Access and audit,TC-F24,R2,Specified; not implemented
+FR-025,OBJ-05,Monitoring and drift,P0,Monitoring and evaluation services,system_incidents; model_evaluations; forecasts,GET /healthz; GET /readyz; GET /v2/system/status,S14,TC-F25,R2,Specified; not implemented
+FR-026,OBJ-05,"Backups, restore, retention and rights",P0,Operations and evidence lifecycle,sources; datasets; audit_events; all durable state,GET /v2/system/status,S14,TC-F26,R2,Specified; not implemented
+FR-027,OBJ-06,Research exports with assumptions,P0,Report builder,research_runs; model_evaluations; datasets,GET /v2/research/runs/{run_id}/export and GET /v2/forecasts/{forecast_id}/export,S09,TC-F27,R2,Specified; not implemented
+FR-028,OBJ-02,Mature historical analogue retrieval,P1,Optional analogue service,event_clusters; event_links; datasets; model_evaluations,GET /v2/events/{event_id} (gated extension),Event evidence (R2.1),TC-F28,R2.1 (gated),Specified; not implemented
+NFR-001,OBJ-04,Causal integrity,P0,All data and modeling components,news_versions; feature_snapshots; forecasts,Forecast and research contracts,Forecast evidence,TC-N01,R2,Specified; not implemented
+NFR-002,OBJ-03,Numerical integrity,P0,Forecast validation and accounting,forecasts; paper_fills; paper_ledger,Forecast and paper contracts,Forecast detail; Paper account,TC-N02,R2,Specified; not implemented
+NFR-003,OBJ-05,Performance and reference workload,P0,"Inference, API and research workers",forecasts; research_runs; system_incidents,Read routes and inference pipeline,S14,TC-N03,R2,Specified; not implemented
+NFR-004,OBJ-05,Freshness and availability,P0,Freshness and health service,ingestion_batches; system_incidents; forecasts,GET /v2/system/status; GET /v2/forecasts/latest,System status; Forecast detail,TC-N04,R2,Specified; not implemented
+NFR-005,OBJ-05,Restart preserves KILLED; idempotency and durable recovery,P0,Paper control and API boundary,paper_accounts; paper_orders; idempotency_records,POST /v2/paper/control; mutating POST routes,S11,TC-N05,R2,Specified; not implemented
+NFR-006,OBJ-05,Security and privacy,P0,"Access, ingestion and web boundary",principals; api_tokens; audit_events,All protected routes,All primary screens,TC-N06,R2,Specified; not implemented
+NFR-007,OBJ-04,Reproducibility and versioning,P0,Research service and model registry,datasets; model_versions; research_runs,Research and model routes,S09,TC-N07,R2,Specified; not implemented
+NFR-008,OBJ-05,Observability and audit,P0,Monitoring and audit service,audit_events; system_incidents,GET /v2/audit/events; GET /v2/system/status,System status; Audit,TC-N08,R2,Specified; not implemented
+NFR-009,OBJ-03,Accessibility,P0,Web UI,Not applicable,User-visible API error contracts,All primary screens,TC-N09,R2,Specified; not implemented
+NFR-010,OBJ-06,Maintainability and testability,P0,Module interfaces and CI,Not applicable,Versioned OpenAPI contract,Not applicable,TC-N10,R2,Specified; not implemented
+NFR-011,OBJ-05,Storage and backup recovery,P0,Operations,All durable metadata and immutable objects,GET /v2/system/status,S14,TC-N11,R2,Specified; not implemented
+NFR-012,OBJ-02;OBJ-05,Data permissions and provenance,P0,Source registry and export service,sources; datasets; news_versions,Event and report artifact contracts,Event evidence; Research results,TC-N12,R2,Specified; not implemented
+NFR-013,OBJ-05,Portability and deployment,P0,Deployment configuration,Migrations and versioned storage,GET /healthz; GET /readyz,S14,TC-N13,R2,Specified; not implemented
+NFR-014,OBJ-01;OBJ-06,Validation and uncertainty honesty,P0,"Evaluation, policy and report builder",model_evaluations; decisions; research_runs,Forecast and research contracts,Forecast detail; Research results,TC-N14,R2,Specified; not implemented
+FR-029,OBJ-01,Historical bars,P0,Market gateway,market_bars,GET /v2/market/bars,S03,TC-F29,R2,Specified; not implemented
+FR-030,OBJ-05,Stream recovery,P0,Dashboard,stream_outbox,WSS /v2/stream,S14,TC-F30,R2,Specified; not implemented
+FR-031,OBJ-06,Controlled downloads,P0,Report service,export_records,GET /v2/research/runs/{run_id}/export,S09,TC-F31,R2,Specified; not implemented
+FR-032,OBJ-04,Point-in-time membership,P0,Market gateway,universe_history,GET /v2/market/context,S07,TC-F32,R2,Specified; not implemented
+FR-033,OBJ-04,Corporate actions,P0,Feature service,corporate_actions,GET /v2/market/bars,S03,TC-F33,R2,Specified; not implemented
+FR-034,OBJ-01,Market scanner,P0,Context service,context_snapshots,GET /v2/market/context,S02,TC-F34,R2,Specified; not implemented
+FR-035,OBJ-01,Regime assignment,P0,Context service,context_snapshots,GET /v2/market/context,S04,TC-F35,R2,Specified; not implemented
+FR-036,OBJ-03,Research horizons,P0,Research worker,research_runs,POST /v2/research/runs,S08,TC-F36,R2,Specified; not implemented
+FR-037,OBJ-03,Model comparison,P0,Research worker,model_evaluations,GET /v2/models,S10,TC-F37,R2,Specified; not implemented
+FR-038,OBJ-02,Forecast attribution,P0,Forecast service,forecast_evidence,GET /v2/forecasts/{forecast_id}/export,S04,TC-F38,R2,Specified; not implemented
+FR-039,OBJ-03,Dynamic sizing,P0,Risk service,risk_checks,GET /v2/paper/risk,S13,TC-F39,R2,Specified; not implemented
+FR-040,OBJ-03,Portfolio stress,P0,Risk service,risk_checks,GET /v2/paper/risk,S12,TC-F40,R2,Specified; not implemented
+FR-041,OBJ-03,Execution replay,P0,Simulation,paper_fills,POST /v2/research/runs,S09,TC-F41,R2,Specified; not implemented
+FR-042,OBJ-05,Interactive terminal,P0,Dashboard,watchlists,GET /v2/watchlists/default,S01–S15,TC-F42,R2,Specified; not implemented
+FR-043,OBJ-04,Rights lifecycle,P0,Governance,source_grants,GET /v2/system/status,S15,TC-F43,R2,Specified; not implemented
+FR-044,OBJ-03,Trial registry,P0,Research service,trial_registry,POST /v2/research/runs,S08,TC-F44,R2,Specified; not implemented
+FR-045,OBJ-05,Stream authorization,P0,Gateway,api_tokens,WSS /v2/stream,S14,TC-F45,R2,Specified; not implemented
+FR-046,OBJ-02,Event materiality,P0,Evidence service,news_versions,GET /v2/events,S06,TC-F46,R2,Specified; not implemented

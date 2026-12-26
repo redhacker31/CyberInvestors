@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WSS /v2/stream • one object per text frame",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "AUTH"
+        },
+        "token": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "type",
+        "token"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "SUBSCRIBE"
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "forecast",
+              "context",
+              "health",
+              "paper"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "type",
+        "topics"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "SYNC",
+            "INVALIDATE",
+            "HEARTBEAT",
+            "RESET"
+          ]
+        },
+        "session_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "topic": {
+          "enum": [
+            "forecast",
+            "context",
+            "health",
+            "paper",
+            "system"
+          ]
+        },
+        "resource_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sent_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "type",
+        "session_id",
+        "sequence",
+        "topic",
+        "resource_id",
+        "sent_at"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

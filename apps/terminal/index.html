@@ -1,0 +1,65 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="launch" content="__LAUNCH__"><meta name="session" content="">
+<title>CyberInvestors · Terminal</title>
+<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/terminal.css">
+<script defer src="/charts.js"></script><script defer src="/market.js"></script><script defer src="/workspace.js"></script>
+</head><body>
+<a class="skip" href="#stage">Skip to workspace</a>
+<aside class="rail" id="rail">
+<div class="identity"><img src="/mark.svg" alt=""><div class="brandText">CYBER<span>INVESTORS</span><small>PRO TERMINAL</small></div></div>
+<div id="sidenav" role="navigation" aria-label="Main"></div>
+<div class="foot"><div class="engine"><i class="led"></i><span id="engineState">Local engine</span><small>v4.3</small></div>
+<button data-view="connections"><span data-icon="settings"></span><span>Connections</span><b class="mnem">CN</b></button></div>
+</aside>
+<button id="shade" hidden aria-label="Close navigation"></button>
+<main class="shell">
+<header class="topline">
+<button class="plain menu" id="burger" aria-label="Navigation" data-icon="menu"></button>
+<div class="crumb"><span class="modeTag">CI</span><span class="part" data-icon="right"></span><b id="crumb">Overview</b></div>
+<button class="find" id="searchOpen" aria-label="Command or search instruments"><span class="cmdPrompt">&gt;</span><span class="cmdText">Symbol or command (OV, FC, NEWS, PAPER…)</span><kbd aria-hidden="true">Ctrl K</kbd></button>
+<div class="righttools"><button class="source" data-view="connections" id="feed"><i class="led"></i><span id="feedLabel">Starting</span><span data-icon="down"></span></button><time id="ist" aria-label="IST clock"></time>
+<button id="reload" class="plain" title="Refresh workspace" aria-label="Refresh workspace" data-icon="refresh"></button></div>
+</header>
+<div id="tickerTape" class="tickerTape" role="region" aria-label="Market ticker tape"></div>
+<div id="offline" role="alert" hidden></div>
+<div id="stage" tabindex="-1">
+<div id="marketPage" hidden>
+<div class="gridmain">
+<section class="chartPanel panel" id="hero" aria-label="Price history">
+<div class="paneBar"><span class="mnemBadge">GP</span><span class="paneLabel">Price &amp; Volume Chart</span><span class="paneRight" id="chartBadge">IST</span></div>
+<div class="chartHead">
+<div class="titleLine"><button id="instrumentPick" class="plain"><span class="symbolMark" id="symbolMark">N</span><h1 id="ticker">NIFTY 50</h1><span data-icon="down"></span></button>
+<button id="pin" class="plain" title="Watchlist" aria-label="Watchlist" data-icon="star"></button></div>
+<div class="tools">
+<div id="timeframes" class="seg"></div>
+<button class="square" id="chartType" title="Change chart type" aria-label="Change chart type" data-icon="candles"></button>
+<button class="square" id="studies" title="Chart indicators" aria-label="Chart indicators" data-icon="sliders"></button>
+<button class="square" id="expand" title="Expand chart" aria-label="Expand chart" data-icon="expand"></button>
+</div></div>
+<div class="pricebox"><div class="quote"><strong id="price">—</strong><span id="change"></span></div><span id="basis"></span></div>
+<div class="socketStatus" id="socketStatus" hidden></div><div class="chartMeta" id="legend"></div>
+<div class="graph"><canvas tabindex="0" id="plot" aria-label="Price chart. Use the arrow keys to inspect each period."></canvas><div id="chartTip" hidden></div><div id="emptyGraph" hidden></div></div>
+<div class="rangeRow" id="rangeRow"></div>
+</section>
+<section class="panel watchPanel" id="watchCard"><div class="sectionTop"><h2><span class="mnemBadge">WL</span>Watchlist</h2><div class="flex"><button id="alertsBtn" class="square" title="Price alerts" aria-label="Price alerts" data-icon="pulse"></button><button id="addStock" class="square" title="Add instrument" aria-label="Add instrument" data-icon="plus"></button></div></div><div id="watchItems"></div>
+<button data-view="watchlist" class="watchFoot">Manage watchlist<span data-icon="arrow"></span></button></section>
+<section class="panel forecasts" id="direction"><div class="sectionTop"><h2><span class="mnemBadge">DF</span><span id="dirTitle">Direction forecast</span></h2><button class="smallLink" data-view="forecasts"><span id="dirAction">View analysis</span> <span data-icon="arrow"></span></button></div>
+<div id="prediction"></div></section>
+<section class="panel technical" id="technical"><div class="sectionTop"><h2><span class="mnemBadge">TA</span><span id="techTitle">Technical signals</span></h2><span class="tiny" id="signalPeriod"></span></div><div id="signals"></div></section>
+</div>
+<div id="notices"></div>
+<section class="panel" id="publicSummary" hidden><div class="sectionTop"><h2><span class="mnemBadge">SS</span>Session summary</h2><span class="tiny">Exchange data</span></div><div id="directStats"></div></section>
+</div>
+<div id="detail" hidden></div>
+<div id="workbench" hidden>
+<div class="labstrip"><div><span class="label">SYNTHETIC REPLAY</span><span id="clock"></span></div><div id="actions"></div></div>
+<div class="labmenu"><select id="allViews" aria-label="All simulation views"><option>All views</option></select><nav id="nav" aria-label="Simulation views"></nav></div><div id="notice" role="status"></div>
+<div id="content" tabindex="-1"><article>Preparing your simulated account…</article></div>
+</div>
+<footer class="statusBar"><div class="disclaimer" id="disclaimer">Research only · No live orders</div><div class="hotkeyHint" aria-hidden="true"><span><kbd>Ctrl K</kbd> Cmd</span><span><kbd>F1</kbd>–<kbd>F8</kbd> Views</span><span><kbd>←</kbd><kbd>→</kbd> Chart</span></div></footer>
+</div></main>
+<dialog id="finder"><form id="findForm"><span class="cmdPrompt">&gt;</span><input id="query" autocomplete="off" placeholder="Ticker or command (SBIN, OV, FC, NEWS, PAPER, HELP)" aria-label="Search symbols or commands" maxlength="50"><button type="submit" class="primary">GO</button><button type="button" class="plain close" data-icon="x" aria-label="Close search"></button></form><div id="matches"></div></dialog>
+<dialog id="modal"><div class="sectionTop"><h2 id="popTitle"></h2><button class="plain close" aria-label="Close details" data-icon="x"></button></div><div id="popBody"></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>

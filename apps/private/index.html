@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CYBERINVESTORS · Private desk</title>
+<link rel="stylesheet" href="/desk.css">
+<script src="/desk.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#market">Skip to market data</a>
+<header><div class="wrap head">
+<div class="brand"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M27 7L16 2 4 9v14l12 7 11-6M27 14l-11-5-6 4v7l6 3 11-6" stroke="currentColor" fill="none" stroke-width="3"/></svg>CYBER<span>INVESTORS</span></div>
+<nav aria-label="Workspace"><a href="#market">Markets</a><a href="#news">News</a><a href="#study">Research</a><a href="#sources">Sources</a></nav>
+<time id="clock">Connecting…</time></div></header>
+<main class="wrap">
+<div class="headline"><div><p class="kicker">PRIVATE DESKTOP &nbsp; / &nbsp; INDIA</p><h1>Market desk</h1></div>
+<div class="actions"><button id="offline">Open paper simulator</button><button id="load" class="primary">Load historical study</button></div></div>
+<div id="feedback" role="alert"></div>
+<div class="strip"><div><small>Upstox quotes</small><strong id="qstatus">Checking</strong></div>
+<div><small>ET Markets RSS</small><strong id="nstatus">Checking</strong></div>
+<div><small>Research archive</small><strong id="astatus">Waiting</strong></div>
+<div><small>Real orders</small><strong>Disabled</strong></div></div>
+<section id="quotes" hidden><h2>Current quotes</h2><div id="book"></div><div id="company"></div></section>
+<div class="grid"><div>
+<section id="market" tabindex="-1"><div class="row"><h2>Equities</h2><span class="tag" id="asof">No prices loaded</span></div>
+<p id="origin">Open a daily NSE report from your PC or load the historical research sample.</p>
+<div class="actions"><label class="button">Import NSE report<input type="file" id="report" accept=".csv,.zip"></label>
+<select id="universe" aria-label="Price source" hidden></select><input id="find" type="search" placeholder="Find symbol" aria-label="Find symbol" hidden></div>
+<div id="chart"></div><div id="table" class="scroll" tabindex="0" role="region" aria-label="Daily prices"></div>
+<details><summary>Supported files and dates</summary><p>Choose a CM UDiFF bhavcopy or security-wise delivery report in CSV format, optionally zipped. Only EQ rows from a single day are displayed. Import a file you have permission to use. Daily files stay in memory.</p>
+<a href="https://www.nseindia.in/all-reports/" target="_blank" rel="noreferrer">Find daily NSE reports</a></details></section>
+<section id="study"><div class="row"><h2>Model evaluation</h2><span class="tag">Historical only</span></div>
+<div id="evaluation"></div><div id="minute"></div>
+</section></div>
+<section id="news"><div class="row"><h2>Market news</h2><span class="tag">The Economic Times</span></div>
+<p id="receipt">Off</p><button id="rss" hidden>Enable ET headlines</button><div id="stories"></div></section>
+</div>
+<section id="sources"><h2>Sources &amp; privacy</h2>
+<div class="columns">
+<div><h3>Without an account</h3><p>Enable ET headlines to check ET Markets every five minutes for personal reading. Headlines stay in memory. Publication delays vary. Articles do not enter the model.</p><a target="_blank" rel="noreferrer" href="https://economictimes.indiatimes.com/rss.cms">ET RSS terms</a></div>
+<div><h3>Historical research</h3><p>Load downloads about 19 MB from Rohan Rao’s NIFTY-50 archive on Kaggle. This study uses 20 stocks through April 2021. The ZIP is verified before use and cached on this PC.</p><a href="https://www.kaggle.com/datasets/rohanrao/nifty50-stock-market-data" target="_blank" rel="noreferrer">Original dataset</a> · <label class="button">Use downloaded ZIP<input type="file" id="zip" accept=".zip"></label></div>
+<div><h3>Optional quote access</h3><p>With a permitted personal account, run Start-Upstox.cmd for quote snapshots and company news. Use a read-only Analytics Token in the hidden local prompt. Paper simulation always uses synthetic data.</p><a target="_blank" rel="noreferrer" href="https://upstox.com/developer/api-documentation/api-usage-policy/">Provider terms</a></div>
+</div>
+<details><summary>Session health &amp; local storage</summary><div id="issues"></div>
+<p>Clearing removes the downloaded archive, clears in-memory reports and stops feeds until restart. A local log retains check times and hashes. Your original files stay untouched.</p>
+<button id="purge">Clear cache and stop feeds</button></details>
+</section>
+<footer>CYBERINVESTORS &nbsp; / &nbsp; 4.3.0 &nbsp; · &nbsp; Personal research only &nbsp; · &nbsp; Order routing disabled</footer>
+</main></body></html>

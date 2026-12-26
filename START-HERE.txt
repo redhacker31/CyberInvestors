@@ -1,0 +1,111 @@
+CYBERINVESTORS 4.3   /   Windows x64   /   25 December 2026
+
+Get started
+
+1. Extract the entire ZIP to a new writable folder. Keep your old copy and
+   paper backup. See docs\WINDOWS-RELEASE.md to move a previous account.
+2. Run Check-Windows.cmd. If a check fails, keep the report for diagnosis.
+3. Run Check-NSE.cmd with internet access. Read the exchange dates and
+   daily record counts for Nifty 50, Bank Nifty and RELIANCE.
+4. Run Start-CyberInvestors.cmd and keep its console open. If necessary,
+   open the full private link printed there on this PC. Press Ctrl+C in
+   the console to stop. No separate Python or Docker install is needed.
+
+NSE Direct opens automatically
+
+* No broker account, API key or paid subscription is required.
+* Press Ctrl+K, type an NSE symbol such as SBIN and choose the result.
+  Click the star to save it. The two indices are always pinned.
+* Intraday prices normally lag by 1-3 minutes. Check the IST timestamp.
+  Closed markets may show the previous session. The chart uses daily
+  candles. See docs\NSE-DIRECT.md for data limits and troubleshooting.
+* Open Direction estimates. Click a row to inspect its timing and inputs.
+  Leave the window visible during regular trading for at least 3-6 minutes.
+  The 5 and 15 minute clocks start at the delayed exchange timestamp.
+  Monthly estimates need 16, 31 or 46 daily closes. Some instruments may
+  lack sufficient history. Stale quotes or a closed session stop estimates
+  for short intervals. Never treat a previous-session price as current.
+* The fixed rule is educational only. Its 1, 2 and 3 month predictions
+  trailed always guessing a rise on 20 archived stocks. Intraday accuracy
+  is unknown. No training, journal recording or orders use public data.
+  Use Start-Demo.cmd for a fictional offline simulation.
+
+Optional streaming for existing FYERS users
+
+1. For streaming prices, use your FYERS trading and demat account.
+   Run Check-FYERS.cmd to check public access. This requires the internet.
+2. Choose Connections > FYERS Standard in Start-CyberInvestors.cmd.
+   Register a non-trading app and follow the sign-in steps on the screen.
+   See docs\FYERS.md for the exact redirect and troubleshooting.
+3. Look for Live with a fresh exchange time beside the price. A snapshot,
+   a received time or an old close does not verify exchange freshness.
+   Daily and minute history load automatically when available.
+
+Try the terminal
+
+* The source badge identifies your selected feed. Switch feeds in
+  Connections. Open a forecast row on an eligible feed to see details.
+* Under Connections, use Open folder and Connect folder for your authorized
+  market export, or Connect SFTP for licensed NSE CM01 snapshots. Either
+  works without Upstox. History is required. See docs\NSE.md.
+* Prices, subscriptions and credentials are not bundled. A local engine
+  connection alone does not indicate a fresh market quote. Forecasts are
+  experimental, can miss, and may be withheld. No live orders are routed.
+* Try Market data for historical files, News desk for optional headlines,
+  and Forecast journal for opt-in scoring. See docs\WORKSTATION.md.
+* Paper trading, Portfolio, Risk centre, Strategy lab, Backtesting and
+  Models run on a separate synthetic replay. The local account is stored
+  in artifacts\desktop\account.sqlite3. There is no real-money execution.
+
+Optional tools
+
+Install-Windows.cmd adds shortcuts in a separate installation. Use one
+copy consistently. The specialized launchers are listed in README.md.
+Start-Private.cmd has its own simulator in the Windows user profile.
+
+Only for shared research, start Docker Desktop and run Start-Backend.cmd.
+The first build needs internet access. Paste the console token into the
+shared sign-in inside the terminal. Keep it private. The shared backend
+uses a separate PostgreSQL account. See README.md for stopping services.
+
+Explore results
+
+12 Portfolio analytics shows your current virtual account. Verify ledger
+replays every action without changing the account. Click the equity line or
+use the minute slider with the arrow keys. Download trades CSV saves paired
+entries and exits, including costs and net change in INR. Open positions
+remain separate until their scheduled exits.
+
+09 Backtesting shows a complete historical simulation. For an example
+with completed trades, choose Market + news, 15 minutes and 1 bp.
+
+If you used an older release, keep its folder and backup. A new extraction starts a
+separate standalone account. The private simulator still uses the same
+Windows profile. See docs/WINDOWS-RELEASE.md for upgrade instructions.
+
+Try a research job
+
+In the shared edition, open 08 Strategy laboratory, select ABLATION and
+All four, then Queue study. Choose Inspect when complete or JSON to download.
+The laptop edition has four built-in models and sixteen cost scenarios.
+
+Back up a paper account
+
+Close the simulators, then run Backup-Paper.cmd in the copy you use.
+Encrypted .cipaper files go to %LOCALAPPDATA%\CyberInvestors\backups.
+Keep your Windows profile. Recovery needs the same user on this PC.
+Drag a backup onto Review-Backup.cmd to create a separate, unencrypted
+review copy. This never overwrites the running account. See
+docs/WINDOWS-RELEASE.md for limits and recovery steps.
+
+Other options
+
+Open sample-report/index.html directly for a precomputed report. Start-Offline.cmd
+rebuilds it in artifacts/offline. Drop an authorized synthetic CSV on
+Import-Sample.cmd for an isolated baseline report. See README.md for its layout.
+
+Paper accounts are separate. All paper prices, events and fills are synthetic.
+The reader never places orders. Its data cannot change any paper account.
+
+README.md covers setup and recovery. MILESTONES.md and docs/verification.csv
+record the tests, limitations and remaining external checks.

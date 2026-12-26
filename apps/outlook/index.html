@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Market outlook · CyberInvestors 4.3</title>
+<link rel="stylesheet" href="/screen.css">
+<script src="/board.js" defer></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><svg aria-hidden="true" width="34" height="30" viewBox="0 0 34 30"><path fill="#69e5c3" d="M0 25 8 12h6L6 25zm10 0 13-21h6L16 25zm10 0 8-13h6l-8 13z"/></svg>CYBERINVESTORS <span>4.3</span></div>
+<div class="run"><span id="mode">Connecting</span><span class="sub">NSE &nbsp; / &nbsp; IST</span></div>
+</div></header>
+<main class="wrap">
+<div class="top"><div><h1>Market outlook</h1><p id="intro">Checking the local session…</p></div>
+<div class="controls"><button id="save" disabled>Save snapshot</button><button id="refresh" class="solid" disabled>↻ &nbsp;Refresh</button></div></div>
+<div id="warning" role="status"></div>
+<section aria-label="Instrument selection">
+<form id="lookup">
+<label for="q">Find a stock</label>
+<input id="q" name="stock" type="search" maxlength="50" placeholder="NSE symbol, company or ISIN" required autocomplete="off">
+<button>Search</button><button id="directory" hidden title="Download the provider directory for this session">Search NSE list</button><p id="response" role="status"></p>
+</form>
+<div id="matches"></div>
+<p id="guide" hidden>Use Search NSE list to look up a company on this PC. Verify the exact symbol and ISIN before selecting.</p>
+<details id="nseHelp" hidden><summary>Connect a data source</summary>
+<div class="reading">
+<div><h3>Use a local data export</h3>
+<p>Run Open-NSE-Folder.cmd and configure your authorized data provider to update <b>feed.csv</b> in that folder. Open Start-Live-Forecasts.cmd. The app checks for file changes every second.</p>
+<p>Use the columns <b>symbol,interval,timestamp,close</b>. Choose tick for trades, 1m for completed minutes or 1d for daily history. Use NIFTY50, BANKNIFTY or a stock symbol.</p></div>
+<div><h3>Connect directly to NSE</h3>
+<p>Subscribers can open Start-NSE-SFTP.cmd after setting up NSE CM01 access with their registered IP and SSH key. This service supplies one-minute snapshots.</p>
+<p>For either connection add <b>history.csv</b> containing prior sessions and daily closes. Open docs/NSE.md in the extracted folder for examples and setup. Prices alone cannot produce the five forecasts.</p></div>
+</div></details>
+<p id="feedInfo" hidden></p>
+<div id="watch"></div>
+<section id="wire" aria-label="Market connection" hidden>
+<span id="feedState">CHECKING</span><strong id="quoteNow"></strong><span id="quoteChange"></span>
+<span id="quoteTime"></span></section>
+</section>
+<div id="message" role="status">Opening the dashboard…</div>
+<section id="detail" hidden aria-label="Selected instrument">
+<div class="overview"><div><h2 id="name"></h2><p id="key"></p></div><div class="end"><strong id="price"></strong><p id="ref"></p></div></div>
+<div id="notice"></div>
+<div class="grid">
+<section class="panel forecast">
+<div class="panelhead"><h3>Direction estimates</h3><span>Price change</span></div>
+<span id="legend" hidden>Probabilities in order of rise, flat and fall.</span><div class="labels row" aria-hidden="true"><span>Horizon</span><span>Outlook</span><span class="up">Rise</span><span>Flat</span><span class="down">Fall</span></div>
+<div id="rows"></div>
+<p class="help">Select a horizon to inspect historical checks. No live accuracy has been established. Compare each historical check with its frequency baseline.</p>
+</section>
+<div class="side">
+<section class="panel"><div class="panelhead"><h3 id="chartTitle">Reference prices</h3><span id="range"></span></div>
+<div id="chart"></div><div class="ends"><span id="first"></span><span id="last"></span></div></section>
+<section class="panel insight"><h3 id="selection">Selected horizon</h3><div id="facts"></div><p id="check"></p></section>
+</div>
+</div>
+<section class="panel" id="journal" aria-label="Forecast journal" hidden></section>
+<p id="stamp"></p>
+</section>
+<details><summary>How to read these forecasts</summary>
+<div class="reading">
+<p><b>Rise, flat or fall.</b> Each row estimates the chance of a price change from the reference shown. Moves within ±0.05% for minutes or ±0.5% for months count as flat. Mixed means the top two estimates are less than five percentage points apart.</p>
+<p><b>Time basis.</b> Minute targets start at the last closed minute. Minute estimates pause outside the regular session. Monthly targets use calendar months and the first trading close on or after that date. During trading the latest completed minute stands in for today’s close. That estimate is provisional.</p>
+<p><b>Model.</b> The app looks for similar past price trends and volatility in this instrument. It blends their outcomes with the instrument’s historical frequencies. Percentages are rounded research estimates. They have no verified live accuracy.</p>
+<p><b>Historical checks.</b> For each sampled past date the app compares the most likely class with what happened, using only earlier outcomes. The baseline always chooses the most frequent past class. The samples are small and share training history. On the archived 20-stock sample, v4.3 matched 131 of 216 one-month outcomes versus 123 for the baseline, 65 of 116 versus 68 at two months, and 36 of 53 for both at three months. This sample has been used before. For the previous v3.0 model on 2018–2020 archived prices the one-month model matched 122 of 216 cases against 123 for the baseline. Two months scored 67 of 116 against 68. Three months scored 33 of 52 against 35. Checks for monthly estimates use daily closes.</p>
+<p><b>Limits.</b> Prices come as supplied. Missing sessions, splits, news and other corporate actions can distort results. No adjustments, transaction costs or dividends are modeled. This app places no orders.</p>
+</div></details>
+<footer>Personal research only &nbsp; · &nbsp; No trading instructions &nbsp; · &nbsp; Model direction-3.3.0</footer>
+</main></body></html>

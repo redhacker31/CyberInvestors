@@ -1,0 +1,2837 @@
+openapi: 3.1.0
+info:
+  title: CYBERINVESTORS | NIFDS research API
+  version: 4.3.0
+  description: Local synthetic research and paper simulation. INR monetary fields
+    use decimal strings. Returns are fractions. Timestamps are UTC. The separate
+    private reader has no route to this API or to any real order service.
+servers:
+- url: http://127.0.0.1:8000
+  description: Shared loopback terminal
+security:
+- BearerToken: []
+tags:
+- name: health
+- name: instruments
+- name: watchlists
+- name: forecasts
+- name: events
+- name: system
+- name: research
+- name: models
+- name: paper
+- name: audit
+- name: analytics
+paths:
+  /healthz:
+    get:
+      operationId: healthz
+      summary: Process liveness
+      description: Returns only process health and request ID; no build, secret or
+        dependency details.
+      tags:
+      - health
+      x-required-roles: []
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: Successful operation
+          headers:
+            X-Request-ID:
+              schema: &id001
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '503':
+          $ref: '#/components/responses/Problem503'
+      security: []
+  /readyz:
+    get:
+      operationId: readyz
+      summary: Core dependency readiness
+      description: Network-restrict to host or trusted probe. 200 only when database
+        and artifact-store access permit safe service operation; 503 otherwise. Provider
+        market status is reported separately.
+      tags:
+      - health
+      x-required-roles: []
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: Successful operation
+          headers:
+            X-Request-ID:
+              schema: *id001
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '503':
+          $ref: '#/components/responses/Problem503'
+      security: []
+  /v2/instruments:
+    get:
+      operationId: listInstruments
+      summary: Resolve supported cash instruments
+      description: Alias valid at as_of; default current time. Returns stable internal
+        ID and provider-derived tick/lot metadata. Unsupported exchange or derivative
+        instruments are excluded.
+      tags:
+      - instruments
+      x-required-roles:
+      - viewer
+      - researcher
+      - operator
+      - owner
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 100
+      - name: as_of
+        in: query
+        required: false
+        schema: &id002
+          type: string
+          format: date-time
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Successful operation
+          headers:
+            X-Request-ID:
+              schema: *id001
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstrumentPage'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /v2/watchlists/default:
+    get:
+      operationId: getDefaultWatchlist
+      summary: Read own default watchlist
+      description: ''
+      tags:
+      - watchlists
+      x-required-roles:
+      - viewer
+      - researcher
+      - operator
+      - owner
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: Successful operation
+          headers:
+            X-Request-ID:
+              schema: *id001
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Watchlist'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '503':
+          $ref: '#/components/responses/Problem503'
+    put:
+      operationId: replaceDefaultWatchlist
+      summary: Replace own default watchlist
+      description: Atomic ordered replacement, maximum20 supported IDs. expected_version
+        required; 409 on stale version. PUT is idempotent in representation; repeating
+        a stale version returns409. No automatic extension of provider subscription
+        or license.
+      tags:
+      - watchlists
+      x-required-roles:
+      - operator
+      - owner
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: Successful operation
+          headers:
+            X-Request-ID:
+              schema: *id001
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Watchlist'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '503':
+          $ref: '#/components/responses/Problem503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WatchlistUpdate'
+  /v2/forecasts/latest:
+    get:
+      operationId: getLatestForecast
+      summary: Read latest usable forecast delivery
+      description: 200 also represents STALE, UNAVAILABLE and UNSUPPORTED business
+        states, with prediction null. Read-time freshness never mutates the stored
+        issued forecast. No resource yet:404. Never backfill a missing horizon with
+        the other horizon.
+      tags:
+      - forecasts
+      x-required-roles:
+      - viewer
+      - researcher
+      - operator
+      - owner
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      - name: instrument_id
+        in: query
+        required: true
+        schema: *id001
+      - name: horizon_minutes
+        in: query
+        required: true
+        schema:
+          type: integer
+          enum:
+          - 5
+          - 15
+      responses:
+        '200':
+          description: Successful operation
+          headers:
+            X-Request-ID:
+              schema: *id001
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Forecast'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /v2/forecasts/{forecast_id}:
+    get:
+      operationId: getForecast
+      summary: Read historical issued forecast
+      description: Returns the immutable issuance snapshot, not an instruction to
+        act now. delivery_checked_at equals issued_at and remaining time is calculated
+        at issuance. UI must label this Historical.
+      tags:
+      - forecasts
+      x-required-roles:
+      - viewer
+      - researcher
+      - operator
+      - owner
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      - $ref: '#/components/parameters/forecast_id'
+      responses:
+        '200':
+          description: Successful operation
+          headers:
+            X-Request-ID:
+              schema: *id001
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Forecast'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /v2/events:
+    get:
+      operationId: listEvents
+      summary: List available event evidence
+      description: Only versions available by as_of are included. Missing receipt
+        history remains ASSUMED_DELAY; returns permitted snippets/metadata under source
+        rights.
+      tags:
+      - events
+      x-required-roles:
+      - viewer
+      - researcher
+      - operator
+      - owner
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      - name: instrument_id
+        in: query
+        required: false
+        schema: *id001
+      - name: as_of
+        in: query
+        required: false
+        schema: *id002
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Successful operation
+          headers:
+            X-Request-ID:
+              schema: *id001
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPage'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /v2/events/{event_id}:
+    get:
+      operationId: getEvent
+      summary: Read event versions and contradictions
+      description: Optional as_of filters versions and analogue information to then-available
+        evidence. Analogue outcomes must be mature at that cutoff.
+      tags:
+      - events
+      x-required-roles:
+      - viewer
+      - researcher
+      - operator
+      - owner
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      - $ref: '#/components/parameters/event_id'
+      - name: as_of
+        in: query
+        required: false
+        schema: *id002
+      - name: include_analogues
+        in: query
+        required: false
+        schema: {type: boolean, default: false}
+      responses:
+        '200':
+          description: Successful operation
+          headers:
+            X-Request-ID:
+              schema: *id001
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /v2/system/status:
+    get:
+      operationId: getSystemStatus
+      summary: Read market and service status
+      description: ''
+      tags:
+      - system
+      x-required-roles:
+      - viewer
+      - researcher
+      - operator
+      - owner
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: Successful operation
+          headers:
+            X-Request-ID:
+              schema: *id001
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemStatus'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /v2/research/runs:
+    post:
+      operationId: createResearchRun
+      summary: Queue reproducible experiment
+      description: Durably queues a manifest-bound job. One heavy job runs at a time
+        on reference hardware; queued does not mean completed. Job ownership enforced.
+        Validation catches forbidden splits, unsupported features and hash mismatch
+        before queueing.
+      tags:
+      - research
+      x-required-roles:
+      - researcher
+      - owner
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      - $ref: '#/components/parameters/Idempotency'
+      responses:
+        '202':
+          description: Successful operation
+          headers:
+            X-Request-ID:
+              schema: *id001
+            Location:
+              schema:
+                type: string
+              description: Relative URI /v2/research/runs/{run_id}.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResearchRun'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '503':
+          $ref: '#/components/responses/Problem503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResearchCreate'
+  /v2/research/runs/{run_id}:
+    get:
+      operationId: getResearchRun
+      summary: Read own experiment status
+      description: ''
+      tags:
+      - research
+      x-required-roles:
+      - researcher
+      - owner
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      - $ref: '#/components/parameters/run_id'
+      responses:
+        '200':
+          description: Successful operation
+          headers:
+            X-Request-ID:
+              schema: *id001
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResearchRun'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /v2/research/runs/{run_id}/cancel:
+    post:
+      operationId: cancelResearchRun
+      summary: Request experiment cancellation
+      description: QUEUED may become CANCELLED immediately. RUNNING becomes CANCEL_REQUESTED;
+        worker checkpoints before CANCELLED. Terminal conflicting state returns409.
+        Authorization precedes idempotency lookup.
+      tags:
+      - research
+      x-required-roles:
+      - researcher
+      - owner
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      - $ref: '#/components/parameters/run_id'
+      - $ref: '#/components/parameters/Idempotency'
+      responses:
+        '202':
+          description: Successful operation
+          headers:
+            X-Request-ID:
+              schema: *id001
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResearchRun'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '503':
+          $ref: '#/components/responses/Problem503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VersionRequest'
+  /v2/models:
+    get:
+      operationId: listModels
+      summary: Read model versions and evaluation gates
+      description: ''
+      tags:
+      - models
+      x-required-roles:
+      - viewer
+      - researcher
+      - operator
+      - owner
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      - name: deployment_scope
+        in: query
+        required: false
+        schema: &id005
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - CANDIDATE
+          - VALIDATED
+          - CHAMPION
+          - REJECTED
+          - RETIRED
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Successful operation
+          headers:
+            X-Request-ID:
+              schema: *id001
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelPage'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /v2/models/{model_id}/promote:
+    post:
+      operationId: promoteModel
+      summary: Promote validated model or controlled rollback
+      description: Compare model version and current champion ID under scope lock.
+        Candidate must pass completed manifest-compatible evaluation and operational
+        gates; 409 otherwise. Previous champion is retired atomically. Rollback uses
+        a previously validated compatible version and an audited reason. No guaranteed
+        economic edge follows from promotion.
+      tags:
+      - models
+      x-required-roles:
+      - owner
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      - $ref: '#/components/parameters/model_id'
+      - $ref: '#/components/parameters/Idempotency'
+      responses:
+        '200':
+          description: Successful operation
+          headers:
+            X-Request-ID:
+              schema: *id001
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Model'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '503':
+          $ref: '#/components/responses/Problem503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromoteRequest'
+  /v2/paper/account:
+    get:
+      operationId: getPaperAccount
+      summary: Read virtual account and marked positions
+      description: 'Single owner account in R2. Data can be readable with stale/unavailable
+        marks: mark_status and nullable equity distinguish this. Never implies a real
+        broker account.'
+      tags:
+      - paper
+      x-required-roles:
+      - viewer
+      - researcher
+      - operator
+      - owner
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: Successful operation
+          headers:
+            X-Request-ID:
+              schema: *id001
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaperAccount'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /v2/paper/orders:
+    get:
+      operationId: listPaperOrders
+      summary: Read simulated order lifecycle
+      description: ''
+      tags:
+      - paper
+      x-required-roles:
+      - viewer
+      - researcher
+      - operator
+      - owner
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - CREATED
+          - ACCEPTED
+          - PARTIALLY_FILLED
+          - FILLED
+          - CANCEL_REQUESTED
+          - CANCELLED
+          - REJECTED
+          - EXPIRED
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Successful operation
+          headers:
+            X-Request-ID:
+              schema: *id001
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaperOrderPage'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /v2/paper/control:
+    post:
+      operationId: controlPaperAccount
+      summary: Change paper execution control state
+      description: 'START: PAUSED to RUNNING after preflight. PAUSE blocks new entries.
+        KILL persists KILLED and cancels pending simulated orders, without asserting
+        liquidation. RESUME from KILLED requires owner role, fresh dependencies and
+        reconciliation. Restart preserves KILLED; RUNNING becomes PAUSED and PAUSED
+        remains PAUSED. expected_version applies to account state; unauthorized RESUME403,
+        unsafe transition409.'
+      tags:
+      - paper
+      x-required-roles:
+      - operator
+      - owner
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      - $ref: '#/components/parameters/Idempotency'
+      responses:
+        '200':
+          description: Successful operation
+          headers:
+            X-Request-ID:
+              schema: *id001
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaperAccount'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '503':
+          $ref: '#/components/responses/Problem503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaperControl'
+  /v2/audit/events:
+    get:
+      operationId: listAuditEvents
+      summary: Read redacted administrative audit
+      description: Stable reverse chronological (occurred_at,id) ordering. No raw
+        credentials, article bodies or unrestricted personal data.
+      tags:
+      - audit
+      x-required-roles:
+      - owner
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      - name: from
+        in: query
+        required: false
+        schema: *id002
+      - name: to
+        in: query
+        required: false
+        schema: *id002
+      - name: request_id
+        in: query
+        required: false
+        schema: *id001
+      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Successful operation
+          headers:
+            X-Request-ID:
+              schema: *id001
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditPage'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /v2/market/bars:
+    get:
+      operationId: getBars
+      summary: Final one-minute bars, ascending, [start,end), at most 1000 minutes
+      description: Final one-minute bars, ascending, [start,end), at most 1000 minutes.
+        Latest known revision first, then quality filter. Gaps include withdrawn bars.
+      tags:
+      - analytics
+      x-required-roles:
+      - viewer
+      - researcher
+      - operator
+      - owner
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      - name: instrument_id
+        required: true
+        schema: &id004
+          type: string
+          format: uuid
+        in: query
+      - name: start
+        required: true
+        schema: &id003
+          type: string
+          format: date-time
+        in: query
+      - name: end
+        required: true
+        schema: *id003
+        in: query
+      - name: as_of
+        required: true
+        schema: *id003
+        in: query
+      responses:
+        '200':
+          description: Successful operation
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BarWindow'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /v2/market/context:
+    get:
+      operationId: getContext
+      summary: Last permitted snapshot at or before cutoff
+      description: Last permitted snapshot at or before cutoff. Breadth suppressed
+        below 80% coverage.
+      tags:
+      - analytics
+      x-required-roles:
+      - viewer
+      - researcher
+      - operator
+      - owner
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      - name: universe
+        required: true
+        schema: &id011
+          type: string
+        in: query
+      - name: as_of
+        required: true
+        schema: *id003
+        in: query
+      responses:
+        '200':
+          description: Successful operation
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarketContext'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /v2/paper/risk:
+    get:
+      operationId: getPaperRisk
+      summary: Latest risk check with nullable stale values
+      description: Latest risk check with nullable stale values. Never authorizes
+        an order.
+      tags:
+      - analytics
+      x-required-roles:
+      - viewer
+      - researcher
+      - operator
+      - owner
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: Successful operation
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskReport'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /v2/research/runs/{run_id}/export:
+    get:
+      operationId: exportRun
+      summary: Completed run only
+      description: Completed run only. Requester with researcher role or owner. Recheck
+        rights and return redacted JSON or 403.
+      tags:
+      - analytics
+      x-required-roles:
+      - researcher
+      - owner
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      - name: run_id
+        required: true
+        schema: *id004
+        in: path
+      responses:
+        '200':
+          description: Successful operation
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Export'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '503':
+          $ref: '#/components/responses/Problem503'
+  /v2/forecasts/{forecast_id}/export:
+    get:
+      operationId: exportForecast
+      summary: Authorized evidence download with source rights applied
+      description: Authorized evidence download with source rights applied. Preserve
+        original issuance, label synthetic cases.
+      tags:
+      - analytics
+      x-required-roles:
+      - viewer
+      - researcher
+      - operator
+      - owner
+      parameters:
+      - $ref: '#/components/parameters/RequestId'
+      - name: forecast_id
+        required: true
+        schema: *id004
+        in: path
+      responses:
+        '200':
+          description: Successful operation
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Export'
+        '400':
+          $ref: '#/components/responses/Problem400'
+        '401':
+          $ref: '#/components/responses/Problem401'
+        '403':
+          $ref: '#/components/responses/Problem403'
+        '404':
+          $ref: '#/components/responses/Problem404'
+        '409':
+          $ref: '#/components/responses/Problem409'
+        '422':
+          $ref: '#/components/responses/Problem422'
+        '429':
+          $ref: '#/components/responses/Problem429'
+        '503':
+          $ref: '#/components/responses/Problem503'
+components:
+  securitySchemes:
+    BearerToken:
+      type: http
+      scheme: bearer
+      description: Scoped revocable opaque token, hashed at rest. Roles in x-required-roles
+        are enforced by application policy; never put tokens in URLs.
+  parameters:
+    RequestId:
+      name: X-Request-ID
+      in: header
+      required: false
+      schema: *id001
+      description: Optional caller correlation UUID. Response always returns a request
+        ID.
+    Idempotency:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+      description: Scoped by principal and route for 24h. Same key/payload replays
+        original response; different payload or concurrent in-progress request produces
+        409.
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema: *id005
+      description: Opaque cursor from the preceding response; filters must remain
+        identical.
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    forecast_id:
+      name: forecast_id
+      in: path
+      required: true
+      schema: *id001
+    event_id:
+      name: event_id
+      in: path
+      required: true
+      schema: *id001
+    run_id:
+      name: run_id
+      in: path
+      required: true
+      schema: *id001
+    model_id:
+      name: model_id
+      in: path
+      required: true
+      schema: *id001
+  responses:
+    Problem400:
+      description: Malformed request or cursor
+      headers:
+        X-Request-ID:
+          schema: *id001
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Problem401:
+      description: Missing, expired or revoked token
+      headers:
+        X-Request-ID:
+          schema: *id001
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Problem403:
+      description: Role or ownership forbids the operation
+      headers:
+        X-Request-ID:
+          schema: *id001
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Problem404:
+      description: Unknown or inaccessible resource
+      headers:
+        X-Request-ID:
+          schema: *id001
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Problem409:
+      description: Version, lifecycle, promotion or idempotency conflict
+      headers:
+        X-Request-ID:
+          schema: *id001
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Problem422:
+      description: Schema or semantic validation failed
+      headers:
+        X-Request-ID:
+          schema: *id001
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Problem429:
+      description: Rate or concurrency limit reached
+      headers:
+        X-Request-ID:
+          schema: *id001
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+          description: Minimum retry delay in seconds.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Problem503:
+      description: Required dependency unavailable
+      headers:
+        X-Request-ID:
+          schema: *id001
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Problem:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          format: uri
+        title: *id005
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail: *id005
+        instance: *id005
+        code: *id005
+        request_id: *id001
+        errors:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              field: *id005
+              message: *id005
+            required:
+            - field
+            - message
+      required:
+      - type
+      - title
+      - status
+      - detail
+      - code
+      - request_id
+      examples:
+      - type: urn:nifds:problem:version-conflict
+        title: Resource version changed
+        status: 409
+        detail: Read the latest account before changing its state.
+        code: VERSION_CONFLICT
+        request_id: 55555555-5555-4555-8555-555555555555
+    Health:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum:
+          - OK
+          - NOT_READY
+        request_id: *id001
+      required:
+      - status
+      - request_id
+    Instrument:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id001
+        symbol: *id005
+        name: *id005
+        exchange:
+          type: string
+          enum:
+          - NSE
+        segment:
+          type: string
+          enum:
+          - CASH
+        currency:
+          type: string
+          enum:
+          - INR
+        isin:
+          anyOf:
+          - *id005
+          - type: 'null'
+        tick_size: &id007
+          type: string
+          pattern: ^-?\d+(\.\d{1,8})?$
+          description: INR decimal string; never a binary floating-point amount.
+        lot_size:
+          type: integer
+          minimum: 1
+        alias_valid_from: *id002
+        alias_valid_to:
+          anyOf:
+          - *id002
+          - type: 'null'
+      required:
+      - id
+      - symbol
+      - name
+      - exchange
+      - segment
+      - currency
+      - isin
+      - tick_size
+      - lot_size
+      - alias_valid_from
+      - alias_valid_to
+    Watchlist:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id001
+        name:
+          type: string
+          const: default
+        version:
+          type: integer
+          minimum: 1
+        instrument_ids:
+          type: array
+          items: *id001
+          minItems: 0
+          maxItems: 20
+          uniqueItems: true
+        updated_at: *id002
+      required:
+      - id
+      - name
+      - version
+      - instrument_ids
+      - updated_at
+    WatchlistUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        instrument_ids:
+          type: array
+          items: *id001
+          maxItems: 20
+          uniqueItems: true
+      required:
+      - expected_version
+      - instrument_ids
+    Probability:
+      type: object
+      additionalProperties: false
+      properties:
+        up:
+          type: number
+          minimum: 0
+          maximum: 1
+        flat:
+          type: number
+          minimum: 0
+          maximum: 1
+        down:
+          type: number
+          minimum: 0
+          maximum: 1
+      required:
+      - up
+      - flat
+      - down
+      description: Sum must equal 1 within 1e-6. A business validation, not inferred
+        from independent field constraints.
+    Quantiles:
+      type: object
+      additionalProperties: false
+      properties:
+        q10: &id006
+          type: number
+        q50: *id006
+        q90: *id006
+      required:
+      - q10
+      - q50
+      - q90
+      description: Decimal return fractions, finite and ordered q10<=q50<=q90; interval
+        coverage is empirical.
+    Prediction:
+      type: object
+      additionalProperties: false
+      properties:
+        probabilities:
+          $ref: '#/components/schemas/Probability'
+        expected_return: *id006
+        quantiles:
+          $ref: '#/components/schemas/Quantiles'
+        neutral_band:
+          type: number
+          exclusiveMinimum: 0
+        calibration_version: *id005
+        fallback_used: &id008
+          type: boolean
+        model_id: *id001
+        snapshot_id: *id001
+      required:
+      - probabilities
+      - expected_return
+      - quantiles
+      - neutral_band
+      - calibration_version
+      - fallback_used
+      - model_id
+      - snapshot_id
+      description: Return 0.001 means 0.10% or 10 bps. Model estimates, not actual
+        performance or guaranteed returns.
+    Evidence:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id001
+        kind:
+          type: string
+          enum:
+          - NEWS
+          - MARKET
+          - EVENT
+          - FEATURE
+        source_id: *id001
+        available_at: *id002
+        role:
+          type: string
+          enum:
+          - SUPPORT
+          - CONTRADICT
+          - CONTEXT
+          - LIMITATION
+        observation: *id005
+        source_url:
+          anyOf:
+          - type: string
+            format: uri
+          - type: 'null'
+      required:
+      - id
+      - kind
+      - source_id
+      - available_at
+      - role
+      - observation
+      - source_url
+    Decision:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id001
+        account_id: *id001
+        decision_at: *id002
+        status:
+          type: string
+          enum:
+          - READY
+          - BLOCKED
+        action:
+          type: string
+          enum:
+          - WATCH
+          - ENTER_LONG
+          - HOLD
+          - REDUCE
+          - EXIT
+        expected_net_return:
+          anyOf:
+          - *id006
+          - type: 'null'
+        estimated_round_trip_cost:
+          anyOf:
+          - type: number
+            minimum: 0
+          - type: 'null'
+        cost_components:
+          type: object
+          additionalProperties: false
+          properties:
+            fees:
+              type: number
+              minimum: 0
+            spread:
+              type: number
+              minimum: 0
+            slippage:
+              type: number
+              minimum: 0
+            impact:
+              type: number
+              minimum: 0
+          required:
+          - fees
+          - spread
+          - slippage
+          - impact
+        policy_version: *id005
+        proposed_quantity:
+          anyOf:
+          - type: integer
+            minimum: 0
+          - type: 'null'
+        reason_codes:
+          type: array
+          items: *id005
+      required:
+      - id
+      - account_id
+      - decision_at
+      - status
+      - action
+      - expected_net_return
+      - estimated_round_trip_cost
+      - cost_components
+      - policy_version
+      - proposed_quantity
+      - reason_codes
+      description: Paper assessment only; all returns/costs are decimal fractions.
+        BLOCKED implies WATCH and no new exposure. Actual fills and fees are separately
+        reconciled.
+      allOf:
+      - if:
+          properties:
+            status:
+              const: BLOCKED
+        then:
+          properties:
+            action:
+              const: WATCH
+            reason_codes:
+              minItems: 1
+      - if:
+          properties:
+            action:
+              enum:
+              - WATCH
+              - HOLD
+        then:
+          properties:
+            proposed_quantity:
+              enum:
+              - 0
+              - null
+        else:
+          properties:
+            proposed_quantity:
+              type: integer
+              minimum: 1
+    Forecast:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id001
+        instrument_id: *id001
+        horizon_minutes:
+          type: integer
+          enum:
+          - 5
+          - 15
+        reference_kind:
+          type: string
+          enum:
+          - CANDLE_CLOSE
+          - QUOTE_MID
+        reference_at: *id002
+        reference_price:
+          type: string
+          pattern: ^(?!0+(?:\.0+)?$)[0-9]+(?:\.[0-9]{1,8})?$
+        as_of: *id002
+        issued_at: *id002
+        target_at: *id002
+        effective_remaining_seconds:
+          type: integer
+          minimum: 0
+        status:
+          type: string
+          enum:
+          - VALID
+          - STALE
+          - UNAVAILABLE
+          - UNSUPPORTED
+        prediction:
+          anyOf:
+          - $ref: '#/components/schemas/Prediction'
+          - type: 'null'
+        reason_codes:
+          type: array
+          items: *id005
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+        delivery_checked_at: *id002
+        decision:
+          anyOf:
+          - $ref: '#/components/schemas/Decision'
+          - type: 'null'
+      required:
+      - id
+      - instrument_id
+      - horizon_minutes
+      - reference_kind
+      - reference_at
+      - reference_price
+      - as_of
+      - issued_at
+      - target_at
+      - effective_remaining_seconds
+      - status
+      - prediction
+      - reason_codes
+      - evidence
+      - delivery_checked_at
+      - decision
+      description: Immutable snapshot on /forecasts/{id}; /latest is a freshness-derived
+        delivery view. Non-VALID responses have prediction=null. target_at=reference_at+horizon,
+        with actual reference/issuance times exposed. effective_remaining_seconds
+        is evaluated at issued_at for historical ID reads and delivery_checked_at
+        for latest reads. Data beyond the current session is unsupported.
+      allOf:
+      - if:
+          properties:
+            status:
+              const: VALID
+          required:
+          - status
+        then:
+          properties:
+            prediction:
+              $ref: '#/components/schemas/Prediction'
+            reference_at: *id002
+            reference_price:
+              type: string
+              pattern: ^(?!0+(?:\.0+)?$)[0-9]+(?:\.[0-9]{1,8})?$
+            target_at: *id002
+            effective_remaining_seconds:
+              type: integer
+              minimum: 60
+        else:
+          properties:
+            prediction:
+              type: 'null'
+      examples:
+      - id: 11111111-1111-4111-8111-111111111111
+        instrument_id: 22222222-2222-4222-8222-222222222222
+        horizon_minutes: 15
+        reference_kind: CANDLE_CLOSE
+        reference_at: '2026-12-09T05:30:00Z'
+        reference_price: '1000.00000000'
+        as_of: '2026-12-09T05:30:03Z'
+        issued_at: '2026-12-09T05:30:05Z'
+        target_at: '2026-12-09T05:45:00Z'
+        effective_remaining_seconds: 895
+        status: VALID
+        prediction:
+          probabilities:
+            up: 0.62
+            flat: 0.23
+            down: 0.15
+          expected_return: 0.0007
+          quantiles:
+            q10: -0.0018
+            q50: 0.0008
+            q90: 0.0026
+          neutral_band: 0.0005
+          calibration_version: cal-demo-1
+          fallback_used: false
+          model_id: 33333333-3333-4333-8333-333333333333
+          snapshot_id: 44444444-4444-4444-8444-444444444444
+        reason_codes:
+        - ILLUSTRATIVE_FIXTURE
+        evidence:
+        - id: 88888888-8888-4888-8888-888888888888
+          kind: NEWS
+          source_id: 99999999-9999-4999-8999-999999999999
+          available_at: '2026-12-09T05:29:40Z'
+          role: CONTEXT
+          observation: DEMO.A reports a five-year supply agreement of INR 5000 crore.
+            Synthetic disclosure.
+          source_url: null
+        delivery_checked_at: '2026-12-09T05:30:05Z'
+        decision:
+          id: 66666666-6666-4666-8666-666666666666
+          account_id: 77777777-7777-4777-8777-777777777777
+          decision_at: '2026-12-09T05:30:05Z'
+          status: READY
+          action: WATCH
+          expected_net_return: -0.0002
+          estimated_round_trip_cost: 0.0009
+          cost_components:
+            fees: 0.0004
+            spread: 0.0003
+            slippage: 0.0002
+            impact: 0.0
+          policy_version: paper-demo-1
+          proposed_quantity: 0
+          reason_codes:
+          - EDGE_BELOW_COST
+    NewsVersion:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id001
+        revision:
+          type: integer
+          minimum: 1
+        headline: *id005
+        source_url:
+          anyOf:
+          - type: string
+            format: uri
+          - type: 'null'
+        published_at:
+          anyOf:
+          - *id002
+          - type: 'null'
+        received_at: *id002
+        processed_at: *id002
+        available_at: *id002
+        availability_basis:
+          type: string
+          enum:
+          - OBSERVED
+          - ASSUMED_DELAY
+        event_facts: &id009
+          type: object
+          additionalProperties: true
+        supporting_passages:
+          type: array
+          items: *id005
+        quality:
+          type: string
+          enum:
+          - VALID
+          - AMBIGUOUS
+          - QUARANTINED
+      required:
+      - id
+      - revision
+      - headline
+      - source_url
+      - published_at
+      - received_at
+      - processed_at
+      - available_at
+      - availability_basis
+      - event_facts
+      - supporting_passages
+      - quality
+    Event:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id001
+        instrument_id:
+          anyOf:
+          - *id001
+          - type: 'null'
+        event_type:
+          type: string
+          enum:
+          - EARNINGS
+          - GUIDANCE
+          - CONTRACT
+          - LEGAL
+          - MANAGEMENT
+          - MACRO
+          - OTHER
+        title: *id005
+        first_available_at: *id002
+        versions:
+          type: array
+          items:
+            $ref: '#/components/schemas/NewsVersion'
+        contradictions:
+          type: array
+          items: *id005
+        analogue_summary:
+          anyOf:
+          - type: object
+            additionalProperties: false
+            properties:
+              mature_event_count:
+                type: integer
+                minimum: 0
+              mean_return: {type: [number, 'null']}
+              dispersion: {type: [number, 'null']}
+              clusters:
+                type: array
+                items: {type: string}
+              method_version: *id005
+              limitations:
+                type: array
+                items: *id005
+            required:
+            - mature_event_count
+            - method_version
+            - limitations
+          - type: 'null'
+      required:
+      - id
+      - instrument_id
+      - event_type
+      - title
+      - first_available_at
+      - versions
+      - contradictions
+      - analogue_summary
+    ComponentStatus:
+      type: object
+      additionalProperties: false
+      properties:
+        component: *id005
+        status:
+          type: string
+          enum:
+          - HEALTHY
+          - DEGRADED
+          - UNAVAILABLE
+          - DISABLED
+        last_heartbeat_at:
+          anyOf:
+          - *id002
+          - type: 'null'
+        latest_available_at:
+          anyOf:
+          - *id002
+          - type: 'null'
+        reason_codes:
+          type: array
+          items: *id005
+      required:
+      - component
+      - status
+      - last_heartbeat_at
+      - latest_available_at
+      - reason_codes
+    SystemStatus:
+      type: object
+      additionalProperties: false
+      properties:
+        checked_at: *id002
+        session_state:
+          type: string
+          enum:
+          - OPEN
+          - CLOSED
+          - HALTED
+        system_state:
+          type: string
+          enum:
+          - HEALTHY
+          - DEGRADED
+          - UNAVAILABLE
+          - CLOSED
+        mode:
+          type: string
+          enum:
+          - OFFLINE
+          - RESEARCH
+          - PAPER
+        components:
+          type: array
+          items:
+            $ref: '#/components/schemas/ComponentStatus'
+        paper_entry_allowed: *id008
+        reason_codes:
+          type: array
+          items: *id005
+        active_model_id:
+          anyOf:
+          - *id001
+          - type: 'null'
+      required:
+      - checked_at
+      - session_state
+      - system_state
+      - mode
+      - components
+      - paper_entry_allowed
+      - reason_codes
+      - active_model_id
+    TimeWindow:
+      type: object
+      additionalProperties: false
+      properties:
+        start_at: *id002
+        end_at: *id002
+      required:
+      - start_at
+      - end_at
+    ExperimentConfig:
+      type: object
+      additionalProperties: false
+      properties:
+        schema_version:
+          type: string
+          const: '2.0'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        model_family:
+          type: string
+          enum:
+          - MARKET_BASELINE
+          - EVENT_ADJUSTMENT
+          - TFT_CHALLENGER
+          - LOGISTIC
+          - XGBOOST
+          - LIGHTGBM
+          - CATBOOST
+          - LSTM
+          - FINBERT_EVENT
+          - ENSEMBLE
+        reference_kind:
+          type: string
+          enum:
+          - CANDLE_CLOSE
+          - QUOTE_MID
+        horizons_minutes:
+          type: array
+          items:
+            type: integer
+            enum:
+            - 5
+            - 15
+            - 30
+            - 60
+          minItems: 1
+          uniqueItems: true
+        instrument_ids:
+          type: array
+          items: *id001
+          minItems: 1
+          maxItems: 50
+          uniqueItems: true
+        seed:
+          type: integer
+          minimum: 0
+        feature_manifest_sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        splits:
+          type: object
+          additionalProperties: false
+          properties:
+            train:
+              $ref: '#/components/schemas/TimeWindow'
+            validation:
+              $ref: '#/components/schemas/TimeWindow'
+            calibration:
+              $ref: '#/components/schemas/TimeWindow'
+            final_test:
+              $ref: '#/components/schemas/TimeWindow'
+            purge_seconds:
+              type: integer
+              minimum: 900
+          required:
+          - train
+          - validation
+          - calibration
+          - final_test
+          - purge_seconds
+        availability:
+          type: object
+          additionalProperties: false
+          properties:
+            basis:
+              type: string
+              enum:
+              - OBSERVED
+              - ASSUMED_DELAY
+            news_delay_seconds:
+              type: integer
+              minimum: 0
+            market_delay_seconds:
+              type: integer
+              minimum: 0
+          required:
+          - basis
+          - news_delay_seconds
+          - market_delay_seconds
+        anchor_policy:
+          type: object
+          additionalProperties: false
+          properties:
+            version: *id005
+            max_reference_age_seconds:
+              type: integer
+              minimum: 1
+              maximum: 90
+            min_remaining_seconds:
+              type: integer
+              minimum: 60
+          required:
+          - version
+          - max_reference_age_seconds
+          - min_remaining_seconds
+        execution:
+          type: object
+          additionalProperties: false
+          properties:
+            delay_milliseconds:
+              type: integer
+              minimum: 0
+            round_trip_fee_fraction:
+              type: number
+              minimum: 0
+            spread_proxy_fraction:
+              type: number
+              minimum: 0
+            slippage_proxy_fraction:
+              type: number
+              minimum: 0
+            impact_proxy_fraction:
+              type: number
+              minimum: 0
+          required:
+          - delay_milliseconds
+          - round_trip_fee_fraction
+          - spread_proxy_fraction
+          - slippage_proxy_fraction
+          - impact_proxy_fraction
+      required:
+      - schema_version
+      - name
+      - model_family
+      - reference_kind
+      - horizons_minutes
+      - instrument_ids
+      - seed
+      - feature_manifest_sha256
+      - splits
+      - availability
+      - anchor_policy
+      - execution
+      description: Proposed version 2 research configuration. Time windows must be
+        chronological and disjoint, with purge enlarged beyond900s for alignment/delay.
+        Costs are declared assumptions, not fee quotes. A final_test window is evaluated
+        only under the frozen protocol.
+    ResearchCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        dataset_id: *id001
+        kind:
+          type: string
+          enum:
+          - TRAIN
+          - BACKTEST
+          - EVALUATE
+          - ABLATION
+        config:
+          $ref: '#/components/schemas/ExperimentConfig'
+        config_sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        code_version: *id005
+      required:
+      - dataset_id
+      - kind
+      - config
+      - config_sha256
+      - code_version
+      description: Config must match a separately versioned experiment schema, reference
+        immutable manifests, include chronological boundaries and seed, and use supported
+        features. Server verifies the canonical JSON hash; returns 422 otherwise.
+        The synthetic example matches the registered RFC8785 protocol.
+      examples:
+      - dataset_id: 768faf67-edf9-5af2-8fe3-b72a6fdc1316
+        kind: ABLATION
+        config:
+          schema_version: '2.0'
+          name: SIM chronological study
+          model_family: EVENT_ADJUSTMENT
+          reference_kind: CANDLE_CLOSE
+          horizons_minutes:
+          - 5
+          - 15
+          instrument_ids:
+          - 1a73e2d2-c7aa-556f-9b31-34c1471ce1e4
+          - 700ec484-f4e1-54fc-8ab9-dc4aef30ddbf
+          - 1d3a4f01-46c7-5123-a635-cb51f42e8129
+          - 222ff9e8-60d9-5ea1-844d-77e3649a22a6
+          - 4fdeaa91-eefb-5fcd-b6ab-2ea19a0d62d8
+          seed: 42
+          feature_manifest_sha256: 4b336b881e37a8e6cf67b8a20e6a3b26897eb2bd0fee45a46975f0ce39fab2a4
+          splits:
+            train:
+              start_at: '2026-12-01T03:45:00Z'
+              end_at: '2026-12-04T05:31:00Z'
+            validation:
+              start_at: '2026-12-07T03:45:00Z'
+              end_at: '2026-12-07T05:31:00Z'
+            calibration:
+              start_at: '2026-12-08T03:45:00Z'
+              end_at: '2026-12-08T05:31:00Z'
+            final_test:
+              start_at: '2026-12-10T03:45:00Z'
+              end_at: '2026-12-10T05:31:00Z'
+            purge_seconds: 3700
+          availability:
+            basis: OBSERVED
+            news_delay_seconds: 0
+            market_delay_seconds: 0
+          anchor_policy:
+            version: candle-close-v1
+            max_reference_age_seconds: 90
+            min_remaining_seconds: 60
+          execution:
+            delay_milliseconds: 250
+            round_trip_fee_fraction: 0.0004
+            spread_proxy_fraction: 0.0003
+            slippage_proxy_fraction: 0.0002
+            impact_proxy_fraction: 0
+        config_sha256: ce591620192e8c693f40b2bb40bf33e8e286ef3686f38543883d85b3cc4015de
+        code_version: cyberinvestors-4.3.0
+    ResearchRun:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id001
+        dataset_id: *id001
+        kind:
+          type: string
+          enum:
+          - TRAIN
+          - BACKTEST
+          - EVALUATE
+          - ABLATION
+        status:
+          type: string
+          enum:
+          - QUEUED
+          - RUNNING
+          - CANCEL_REQUESTED
+          - COMPLETED
+          - FAILED
+          - CANCELLED
+        version:
+          type: integer
+          minimum: 1
+        created_at: *id002
+        started_at:
+          anyOf:
+          - *id002
+          - type: 'null'
+        completed_at:
+          anyOf:
+          - *id002
+          - type: 'null'
+        progress_fraction:
+          type: number
+          minimum: 0
+          maximum: 1
+        artifact_uri:
+          anyOf:
+          - *id005
+          - type: 'null'
+        failure_code:
+          anyOf:
+          - *id005
+          - type: 'null'
+        request_id: *id001
+      required:
+      - id
+      - dataset_id
+      - kind
+      - status
+      - version
+      - created_at
+      - started_at
+      - completed_at
+      - progress_fraction
+      - artifact_uri
+      - failure_code
+      - request_id
+    VersionRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+      required:
+      - expected_version
+    Model:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id001
+        name: *id005
+        deployment_scope: *id005
+        status:
+          type: string
+          enum:
+          - CANDIDATE
+          - VALIDATED
+          - CHAMPION
+          - REJECTED
+          - RETIRED
+        version:
+          type: integer
+          minimum: 1
+        reference_kind:
+          type: string
+          enum:
+          - CANDLE_CLOSE
+          - QUOTE_MID
+        horizons_minutes:
+          type: array
+          items:
+            type: integer
+            enum:
+            - 5
+            - 15
+            - 30
+            - 60
+          minItems: 1
+          uniqueItems: true
+        manifest_sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        training_cutoff: *id002
+        latest_evaluation_id:
+          anyOf:
+          - *id001
+          - type: 'null'
+        gate_summary: *id009
+      required:
+      - id
+      - name
+      - deployment_scope
+      - status
+      - version
+      - reference_kind
+      - horizons_minutes
+      - manifest_sha256
+      - training_cutoff
+      - latest_evaluation_id
+      - gate_summary
+    PromoteRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        expected_champion_id:
+          anyOf:
+          - *id001
+          - type: 'null'
+        evaluation_id: *id001
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 2000
+      required:
+      - expected_version
+      - expected_champion_id
+      - evaluation_id
+      - reason
+    Position:
+      type: object
+      additionalProperties: false
+      properties:
+        instrument_id: *id001
+        quantity:
+          type: integer
+          minimum: 1
+        average_cost: *id007
+        mark_price:
+          anyOf:
+          - *id007
+          - type: 'null'
+        mark_at:
+          anyOf:
+          - *id002
+          - type: 'null'
+        unrealized_pnl:
+          anyOf:
+          - *id007
+          - type: 'null'
+        mark_status:
+          type: string
+          enum:
+          - FRESH
+          - STALE
+          - UNAVAILABLE
+      required:
+      - instrument_id
+      - quantity
+      - average_cost
+      - mark_price
+      - mark_at
+      - unrealized_pnl
+      - mark_status
+    PaperAccount:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id001
+        currency:
+          type: string
+          enum:
+          - INR
+        initial_cash: *id007
+        cash: *id007
+        marked_equity:
+          anyOf:
+          - *id007
+          - type: 'null'
+        control_state:
+          type: string
+          enum:
+          - PAUSED
+          - RUNNING
+          - KILLED
+        version:
+          type: integer
+          minimum: 1
+        positions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Position'
+        risk_config: *id009
+        entry_allowed: *id008
+        reason_codes:
+          type: array
+          items: *id005
+        checked_at: *id002
+      required:
+      - id
+      - currency
+      - initial_cash
+      - cash
+      - marked_equity
+      - control_state
+      - version
+      - positions
+      - risk_config
+      - entry_allowed
+      - reason_codes
+      - checked_at
+    PaperOrder:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id001
+        account_id: *id001
+        decision_id: *id001
+        instrument_id: *id001
+        side:
+          type: string
+          enum:
+          - BUY
+          - SELL
+        order_type:
+          type: string
+          enum:
+          - IMMEDIATE
+          - PASSIVE_SCENARIO
+        quantity:
+          type: integer
+          minimum: 1
+        filled_quantity:
+          type: integer
+          minimum: 0
+        status:
+          type: string
+          enum:
+          - CREATED
+          - ACCEPTED
+          - PARTIALLY_FILLED
+          - FILLED
+          - CANCEL_REQUESTED
+          - CANCELLED
+          - REJECTED
+          - EXPIRED
+        submitted_at: *id002
+        arrival_at: *id002
+        limit_price:
+          anyOf:
+          - *id007
+          - type: 'null'
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - id
+      - account_id
+      - decision_id
+      - instrument_id
+      - side
+      - order_type
+      - quantity
+      - filled_quantity
+      - status
+      - submitted_at
+      - arrival_at
+      - limit_price
+      - version
+    PaperControl:
+      type: object
+      additionalProperties: false
+      properties:
+        action:
+          type: string
+          enum:
+          - START
+          - PAUSE
+          - KILL
+          - RESUME
+        expected_version:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 1000
+      required:
+      - action
+      - expected_version
+      - reason
+    AuditEvent:
+      type: object
+      additionalProperties: false
+      properties:
+        id: *id001
+        actor_id:
+          anyOf:
+          - *id001
+          - type: 'null'
+        request_id: *id001
+        action: *id005
+        entity_type: *id005
+        entity_id:
+          anyOf:
+          - *id001
+          - type: 'null'
+        occurred_at: *id002
+        outcome:
+          type: string
+          enum:
+          - SUCCESS
+          - DENIED
+          - FAILED
+        details: *id009
+      required:
+      - id
+      - actor_id
+      - request_id
+      - action
+      - entity_type
+      - entity_id
+      - occurred_at
+      - outcome
+      - details
+    InstrumentPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Instrument'
+        next_cursor:
+          anyOf:
+          - *id005
+          - type: 'null'
+        request_id: *id001
+      required:
+      - items
+      - next_cursor
+      - request_id
+    EventPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+        next_cursor:
+          anyOf:
+          - *id005
+          - type: 'null'
+        request_id: *id001
+      required:
+      - items
+      - next_cursor
+      - request_id
+    ModelPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Model'
+        next_cursor:
+          anyOf:
+          - *id005
+          - type: 'null'
+        request_id: *id001
+      required:
+      - items
+      - next_cursor
+      - request_id
+    PaperOrderPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaperOrder'
+        next_cursor:
+          anyOf:
+          - *id005
+          - type: 'null'
+        request_id: *id001
+      required:
+      - items
+      - next_cursor
+      - request_id
+    AuditPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditEvent'
+        next_cursor:
+          anyOf:
+          - *id005
+          - type: 'null'
+        request_id: *id001
+      required:
+      - items
+      - next_cursor
+      - request_id
+    Bar:
+      type: object
+      properties:
+        start: *id003
+        end: *id003
+        available_at: *id003
+        open: &id010
+          type: string
+          pattern: ^-?[0-9]+(?:\.[0-9]{1,8})?$
+        high: *id010
+        low: *id010
+        close: *id010
+        volume: &id012
+          type: integer
+          minimum: 0
+        revision:
+          type: integer
+          minimum: 1
+        adjustment_version: *id011
+      required:
+      - start
+      - end
+      - available_at
+      - open
+      - high
+      - low
+      - close
+      - volume
+      - revision
+      - adjustment_version
+      additionalProperties: false
+    BarWindow:
+      type: object
+      properties:
+        instrument_id: *id004
+        as_of: *id003
+        bars:
+          type: array
+          items:
+            $ref: '#/components/schemas/Bar'
+        missing_starts:
+          type: array
+          items: *id003
+        request_id: *id004
+      required:
+      - instrument_id
+      - as_of
+      - bars
+      - missing_starts
+      - request_id
+      additionalProperties: false
+    MarketContext:
+      type: object
+      properties:
+        as_of: *id003
+        universe: *id011
+        observed: *id012
+        total: *id012
+        breadth:
+          anyOf:
+          - &id013
+            type: number
+          - type: 'null'
+        regime: *id011
+        rule_version: *id011
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              instrument_id: *id004
+              sector:
+                anyOf:
+                - *id011
+                - type: 'null'
+              sector_return:
+                anyOf:
+                - *id013
+                - type: 'null'
+              relative_volume:
+                anyOf:
+                - *id013
+                - type: 'null'
+              relative_return:
+                anyOf:
+                - *id013
+                - type: 'null'
+            required:
+            - instrument_id
+            - sector
+            - sector_return
+            - relative_volume
+            - relative_return
+            additionalProperties: false
+        request_id: *id004
+      required:
+      - as_of
+      - universe
+      - observed
+      - total
+      - breadth
+      - regime
+      - rule_version
+      - rows
+      - request_id
+      additionalProperties: false
+    RiskReport:
+      type: object
+      properties:
+        account_id: *id004
+        checked_at: *id003
+        policy_version: *id011
+        gross_fraction:
+          anyOf:
+          - *id013
+          - type: 'null'
+        weekly_return:
+          anyOf:
+          - *id013
+          - type: 'null'
+        drawdown:
+          anyOf:
+          - *id013
+          - type: 'null'
+        max_correlation:
+          anyOf:
+          - *id013
+          - type: 'null'
+        shock_loss_inr:
+          anyOf:
+          - *id010
+          - type: 'null'
+        entry_allowed:
+          type: boolean
+        reasons:
+          type: array
+          items: *id011
+        request_id: *id004
+      required:
+      - account_id
+      - checked_at
+      - policy_version
+      - gross_fraction
+      - weekly_return
+      - drawdown
+      - max_correlation
+      - shock_loss_inr
+      - entry_allowed
+      - reasons
+      - request_id
+      additionalProperties: false
+    Export:
+      type: object
+      properties:
+        resource_id: *id004
+        synthetic:
+          type: boolean
+        generated_at: *id003
+        redactions:
+          type: array
+          items: *id011
+        manifest:
+          type: object
+        metrics:
+          type: object
+        assumptions:
+          type: array
+          items: *id011
+        limitations:
+          type: array
+          items: *id011
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+        request_id: *id004
+      required:
+      - resource_id
+      - synthetic
+      - generated_at
+      - redactions
+      - manifest
+      - metrics
+      - assumptions
+      - limitations
+      - evidence
+      - request_id
+      additionalProperties: false
+x-contract-invariants:
+  time: available_at <= as_of <= issued_at < target_at for usable forecast; reference_at
+    <= as_of; target_at=reference_at+horizon_minutes. CANDLE_CLOSE anchor policy versioned.
+    Reject expired/insufficient-horizon output.
+  numbers: Finite numbers only; probabilities sum within1e-6; quantiles ordered; returns
+    decimal fractions; INR decimal strings.
+  states: prediction must be null when forecast status is non-VALID. READ /latest
+    may derive STALE without mutating the issued row.
+  execution: Paper only. No real order endpoint. All costs and fills are hypothetical
+    until separately justified future live implementation.
+  limits: Reads 600 requests/min/token, burst 60; writes 10/min/token; research-create
+    2/min. Proposed limits support 480 forecast reads/min for 20 instruments and 2
+    horizons polled every 5 seconds, plus status and evidence headroom. Aggregate
+    capacity must be measured; these are not benchmark results. and one running heavy
+    job. Defaults to be verified under workload.
+  research: Purge >= max(900,60*longest horizon) plus alignment and delay allowance.
+    30/60 offline only. Reject promotion into serving with 422.
